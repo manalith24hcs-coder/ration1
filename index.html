@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Official Maharashtra Ration Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+:root { --primary: #0d47a1; --secondary: #1565c0; --accent: #ffc107; --bg: #eef2f7; --white: #ffffff; }
+body{margin:0;font-family:'Segoe UI', sans-serif;background:var(--bg); color: #333; line-height: 1.6;}
+header{background:var(--primary);color:white;padding:20px;text-align:center; box-shadow: 0 2px 5px rgba(0,0,0,0.2)}
+
+/* Running Step Heading Style */
+.running-header {
+    background: #ffeb3b;
+    color: #d32f2f;
+    padding: 10px 0;
+    font-weight: bold;
+    border-bottom: 2px solid #fbc02d;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.running-text {
+    display: inline-block;
+    padding-left: 100%;
+    animation: marquee 20s linear infinite;
+}
+@keyframes marquee {
+    0% { transform: translate(0, 0); }
+    100% { transform: translate(-100%, 0); }
+}
+
+nav{background:var(--secondary);padding:10px;text-align:center; position: sticky; top: 0; z-index: 1000;}
+nav button{margin:5px;padding:10px 15px;border:none;border-radius:6px;background:white;font-weight:bold;cursor:pointer; transition: 0.3s;}
+nav button:hover{background: var(--accent); color: black;}
+
+.section{display:none;padding:20px; max-width: 1100px; margin: auto;}
+.active{display:block}
+.card{background:var(--white);padding:25px;margin:15px 0;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.1); border-top: 5px solid var(--primary);}
+
+/* Awareness Design */
+.aware-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 20px;}
+.aware-card {background: #fff; padding: 20px; border-radius: 10px; border-bottom: 4px solid var(--accent); box-shadow: 0 2px 8px rgba(0,0,0,0.05); transition: 0.3s;}
+.aware-card:hover {transform: translateY(-5px);}
+.aware-card h3 {color: var(--primary); margin-top: 0;}
+
+/* Eligibility Design */
+.elig-container {display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin-top: 20px;}
+.elig-box {flex: 1; min-width: 220px; padding: 20px; border-radius: 15px; text-align: center; color: white; position: relative; overflow: hidden;}
+.yellow-card {background: #fbc02d; color: #000;}
+.orange-card {background: #ef6c00;}
+.white-card {background: #78909c;}
+.antyodaya-card {background: #d32f2f;}
+.elig-box h3 {margin: 10px 0; font-size: 1.4rem;}
+.elig-price {font-size: 1.2rem; font-weight: bold; background: rgba(255,255,255,0.2); border-radius: 8px; padding: 5px;}
+
+input,select,textarea{padding:12px;margin:10px 0;width:100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px;}
+button.action{background:var(--primary);color:white;padding:12px 20px;border:none;border-radius:6px;cursor:pointer; width: 100%; font-size: 16px; font-weight: bold;}
+.lang-btn{background: var(--accent); border: none; padding: 8px 15px; margin: 0 5px; cursor: pointer; border-radius: 4px; font-weight: bold;}
+.admin-only{display: none; background: #fff3e0; padding: 20px; border: 2px dashed #f57c00; margin-top: 15px; border-radius: 8px;}
+.doc-item {background: #f1f8e9; padding: 10px; border-radius: 5px; border-left: 4px solid #4caf50; margin-bottom: 10px;}
+.step-box {background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 10px; border-left: 5px solid var(--primary);}
+</style>
+
+<script>
+let currentLang = 'en';
+let isAdmin = false;
+
+const translations = {
+    en: {
+        title: "Online Ration & Awareness Portal",
+        runningMsg: "Important Update: KYC for Ration Cards is now mandatory. Apply for One Nation One Ration Card to get benefits anywhere in India. Visit your nearest Tehsil office for more details.",
+        nav: ["🏡Home", "📢Awareness", "👨‍👩‍👧‍👦Eligibility", "📋Schemes", "🖥️Apply Online", "👨‍💼Admin"],
+        homeTitle: "Connecting Citizens to Food Security",
+        homeDesc: "Empowering families through transparent distribution and digital accessibility.",
+        
+        awareTitle: "Detailed Awareness & Benefits",
+        awareItems: [
+            {t: "Food Security", d: "Ensures every citizen has access to basic nutrition at affordable prices."},
+            {t: "Identity Proof", d: "A valid document for government schemes, bank accounts, and gas connections."},
+            {t: "One Nation One Ration", d: "Access your quota from any ration shop across India regardless of your home state."},
+            {t: "Direct Benefit (DBT)", d: "Prevents middleman corruption by linking your Aadhaar directly to the system."}
+        ],
+
+        eligTitle: "Smart Eligibility Criteria (Income Based)",
+        eligData: [
+            {type: "Antyodaya", inc: "Poorest of Poor", benefit: "35kg Grains @ Fixed Rate", class: "antyodaya-card"},
+            {type: "Yellow (BPL)", inc: "Below ₹15,000/yr", benefit: "Maximum Subsidy", class: "yellow-card"},
+            {type: "Orange (APL)", inc: "₹15,000 - ₹1 Lakh", benefit: "Subsidized Rates", class: "orange-card"},
+            {type: "White Card", inc: "Above ₹1 Lakh", benefit: "No Subsidy (ID only)", class: "white-card"}
+        ],
+
+        schemeTitle: "Current Government Schemes",
+        schemes: ["PM Garib Kalyan Anna Yojana (Free Grains)", "Shiv Bhojan Thali (Meal at ₹10)", "Antyodaya Anna Yojana", "Annapurna Scheme"],
+        
+        applyTitle: "Online Application & Documents",
+        docList: ["Aadhaar Card", "Income Certificate", "Residence Proof", "Passport Photo"],
+        steps: ["Visit MahaFood Portal", "Login with OTP", "Fill Form & Members", "Upload Docs", "Final Submit"],
+        adminTitle: "Admin Dashboard"
+    },
+    mr: {
+        title: "ऑनलाईन रेशन आणि जनजागृती पोर्टल",
+        runningMsg: "महत्त्वाची सूचना: रेशन कार्डसाठी KYC आता अनिवार्य आहे. भारतातील कोठेही लाभ मिळवण्यासाठी 'वन नेशन वन रेशन कार्ड' साठी अर्ज करा. अधिक माहितीसाठी जवळच्या तहसील कार्यालयाला भेट द्या.",
+        nav: ["🏡मुख्यपृष्ठ", "📢जनजागृती", "👨‍👩‍👧‍👦पात्रता", "📋योजना", "🖥️ऑनलाईन अर्ज", "👨‍💼अ‍ॅडमीन"],
+        homeTitle: "नागरिकांना अन्न सुरक्षेशी जोडत आहोत",
+        homeDesc: "पारदर्शक वितरण आणि डिजिटल सुलभतेद्वारे कुटुंबांचे सक्षमीकरण.",
+        
+        awareTitle: "सविस्तर जनजागृती आणि फायदे",
+        awareItems: [
+            {t: "अन्न सुरक्षा", d: "प्रत्येक नागरिकाला परवडणाऱ्या दरात मूलभूत पोषण मिळेल याची खात्री देते."},
+            {t: "ओळख पुरावा", d: "सरकारी योजना, बँक खाती आणि गॅस कनेक्शनसाठी वैध दस्तऐवज."},
+            {t: "वन नेशन वन रेशन", d: "भारतातील कोणत्याही रेशन दुकानातून धान्य मिळवा, तुमच्या राज्याची अट नाही."},
+            {t: "थेट लाभ (DBT)", d: "तुमचे आधार थेट प्रणालीशी जोडून मध्यस्थांचा भ्रष्टाचार रोखते."}
+        ],
+
+        eligTitle: "उत्पन्नावर आधारित पात्रता निकष",
+        eligData: [
+            {type: "अंत्योदय", inc: "अत्यंत गरीब", benefit: "३५ किलो धान्य (निश्चित दर)", class: "antyodaya-card"},
+            {type: "पिवळे (BPL)", inc: "₹१५,००० पेक्षा कमी", benefit: "जास्तीत जास्त सवलत", class: "yellow-card"},
+            {type: "केशरी (APL)", inc: "₹१५,००० - १ लाख", benefit: "सवलतीचे दर", class: "orange-card"},
+            {type: "पांढरे कार्ड", inc: "१ लाखाच्या वर", benefit: "ओळख पुरावा म्हणून", class: "white-card"}
+        ],
+
+        schemeTitle: "सध्याच्या सरकारी योजना",
+        schemes: ["प्रधानमंत्री गरीब कल्याण अन्न योजना (मोफत धान्य)", "शिव भोजन थाळी (१० रुपयात जेवण)", "अंत्योदय अन्न योजना", "अन्नपूर्णा योजना"],
+        
+        applyTitle: "ऑनलाईन अर्ज आणि कागदपत्रे",
+        docList: ["आधार कार्ड", "उत्पन्नाचा दाखला", "रहिवासी पुरावा", "पासपोर्ट फोटो"],
+        steps: ["MahaFood पोर्टलला भेट द्या", "OTP सह लॉगिन करा", "अर्ज आणि सदस्यांची माहिती भरा", "कागदपत्रे अपलोड करा", "फायनल सबमिट"],
+        adminTitle: "अ‍ॅडमीन डॅशबोर्ड"
+    }
+};
+
+function setLang(lang){
+    currentLang = lang;
+    const t = translations[lang];
+    document.getElementById("title").innerText = t.title;
+    document.getElementById("runningText").innerText = t.runningMsg;
+    const navBtns = document.querySelectorAll("nav button");
+    t.nav.forEach((n, i) => navBtns[i].innerText = n);
+
+    // Home
+    document.getElementById("homeTitle").innerText = t.homeTitle;
+    document.getElementById("homeDesc").innerText = t.homeDesc;
+
+    // Awareness
+    document.getElementById("awareTitle").innerText = t.awareTitle;
+    let awareHTML = "";
+    t.awareItems.forEach(item => {
+        awareHTML += `<div class="aware-card"><h3>${item.t}</h3><p>${item.d}</p></div>`;
+    });
+    document.getElementById("awareGrid").innerHTML = awareHTML;
+
+    // Eligibility
+    document.getElementById("eligTitle").innerText = t.eligTitle;
+    let eligHTML = "";
+    t.eligData.forEach(item => {
+        eligHTML += `<div class="elig-box ${item.class}"><h3>${item.type}</h3><p>${item.inc}</p><div class="elig-price">${item.benefit}</div></div>`;
+    });
+    document.getElementById("eligContainer").innerHTML = eligHTML;
+
+    // Schemes
+    document.getElementById("schemeTitle").innerText = t.schemeTitle;
+    let schemeHTML = "";
+    t.schemes.forEach(s => { schemeHTML += `<div class="doc-item">⭐ ${s}</div>`; });
+    document.getElementById("schemeList").innerHTML = schemeHTML;
+
+    // Apply & Docs
+    document.getElementById("applyTitle").innerText = t.applyTitle;
+    let stepHTML = "";
+    t.steps.forEach(s => { stepHTML += `<div class="step-box">${s}</div>`; });
+    document.getElementById("stepList").innerHTML = stepHTML;
+    
+    let docHTML = "";
+    t.docList.forEach(d => { docHTML += `<div class="doc-item">📁 ${d}</div>`; });
+    document.getElementById("docList").innerHTML = docHTML;
+
+    document.getElementById("adminTitle").innerText = t.adminTitle;
+}
+
+function show(id){
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+function handleLogin(){
+    if(document.getElementById("user").value==="admin" && document.getElementById("pass").value==="admin"){
+        isAdmin = true;
+        document.querySelector(".admin-only").style.display = "block";
+        document.getElementById("loginForm").style.display = "none";
+    } else { alert("Login Failed!"); }
+}
+
+function postScheme(){
+    const val = document.getElementById("newScheme").value;
+    if(val){
+        translations[currentLang].schemes.push(val);
+        setLang(currentLang);
+        document.getElementById("newScheme").value = "";
+    }
+}
+</script>
+</head>
+
+<body>
+
+<header>
+    <h1 id="title">Maharashtra Digital Ration & Awareness Portal</h1>
+    <button class="lang-btn" onclick="setLang('en')">English</button>
+    <button class="lang-btn" onclick="setLang('mr')">मराठी</button>
+</header>
+
+<div class="running-header">
+    <div class="running-text" id="runningText"></div>
+</div>
+
+<nav>
+    <button onclick="show('home')">Home</button>
+    <button onclick="show('awareness')">Awareness</button>
+    <button onclick="show('eligibility')">Eligibility</button>
+    <button onclick="show('schemes')">Schemes</button>
+    <button onclick="show('apply')">Apply</button>
+    <button onclick="show('admin')">Admin</button>
+</nav>
+
+<div id="home" class="section active">
+    <div class="card" style="text-align: center;">
+        <h2 id="homeTitle"></h2>
+        <p id="homeDesc" style="font-size: 1.2rem;"></p>
+        <img src="https://via.placeholder.com/900x350?text=Ration+Seva+Digital+India" style="width:100%; border-radius:12px; margin-top:20px;">
+    </div>
+</div>
+
+<div id="awareness" class="section">
+    <div class="card">
+        <h2 id="awareTitle"></h2>
+        <div id="awareGrid" class="aware-grid"></div>
+    </div>
+</div>
+
+<div id="eligibility" class="section">
+    <div class="card">
+        <h2 id="eligTitle"></h2>
+        <div id="eligContainer" class="elig-container"></div>
+    </div>
+</div>
+
+<div id="schemes" class="section">
+    <div class="card">
+        <h2 id="schemeTitle"></h2>
+        <div id="schemeList"></div>
+    </div>
+</div>
+
+<div id="apply" class="section">
+    <div class="card">
+        <h2 id="applyTitle"></h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+            <div>
+                <h3>Required Documents</h3>
+                <div id="docList"></div>
+            </div>
+            <div>
+                <h3>Application Steps</h3>
+                <div id="stepList"></div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <h3>Submit Digital Inquiry</h3>
+        <form onsubmit="event.preventDefault(); alert('Request sent to Tehsildar Office!');">
+            <input type="text" placeholder="Applicant Full Name" required>
+            <input type="number" placeholder="Mobile Number" required>
+            <input type="number" placeholder="Family Annual Income" required>
+            <button class="action">Request Online Verification</button>
+        </form>
+    </div>
+</div>
+
+<div id="admin" class="section">
+    <div class="card">
+        <h2 id="adminTitle"></h2>
+        <div id="loginForm">
+            <input type="text" id="user" placeholder="Admin Username">
+            <input type="password" id="pass" placeholder="Password">
+            <button class="action" onclick="handleLogin()">Login</button>
+        </div>
+        <div class="admin-only">
+            <h3>Update Live Announcements</h3>
+            <textarea id="newScheme" placeholder="Add a new scheme or notice update..."></textarea>
+            <button class="action" onclick="postScheme()">Update Portal</button>
+            <button class="action" style="background:#607d8b; margin-top:10px;" onclick="location.reload()">Logout</button>
+        </div>
+    </div>
+</div>
+
+<script>setLang('en');</script>
+</body>
+</html>
